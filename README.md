@@ -106,3 +106,5 @@ The **Browser print** action remains available as a separate operating-system pr
 
 ## Mobile workflow
 On narrow screens, the app switches to a focused two-step interface. Use **Details** to enter the receipt data, then the fixed bottom **Generate receipt preview** action. After generation, the app opens **Preview** with fixed **Edit**, **Print**, and **BT Print** actions.
+
+CI/CD AUTOMATION TEST SUCCESS.
