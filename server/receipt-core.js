@@ -49,6 +49,8 @@ export function normalizeReceipt(input) {
     const total = manualTotal ? nonNegativeNumber(input.total, 'Total') : calculatedTotal;
     const cash = nonNegativeNumber(input.cash, 'Cash');
     const paidAmount = nonNegativeNumber(input.paidAmount, 'Paid amount');
+    // Change is cash tendered minus the receipt total; never display a negative change.
+    const change = Math.max(0, Math.round((cash - total + Number.EPSILON) * 100) / 100);
     const totalQty = items.reduce((sum, item) => sum + item.quantity, 0);
 
     return {
@@ -71,6 +73,7 @@ export function normalizeReceipt(input) {
         total,
         cash,
         paidAmount,
+        change,
       },
     };
   } catch (error) {

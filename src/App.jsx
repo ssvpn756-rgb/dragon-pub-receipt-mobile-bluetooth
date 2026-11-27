@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import html2canvas from 'html2canvas';
+import { canvasToEscPosRaster } from './escpos-raster.js';
 
 const initialItems = [
   { id: 1, name: 'Chicken rice samba(1p)', unitPrice: '1098.00', quantity: '2' },
@@ -8,7 +10,7 @@ const initialForm = {
   businessName: 'Dragon Pub',
   subtitleLine1: 'Chinese',
   subtitleLine2: 'Restaurant',
-  address: 'G01 No 44\nKirimandala Mawaththa\nNarahenpita\nColombo 05',
+  address: 'G01 No 44\nKilimandala Mawaththa\nNarahenpita\nColombo 05',
   phone: '0701127832',
   receiptNo: '26-200-003129',
   date: '2026-11-23',
@@ -43,89 +45,49 @@ function receiptTime(value) {
   return `${hour12}:${minute}:${second} ${suffix}`;
 }
 
-// Uses the BLE GATT printer service and characteristic from the supplied working FAB HTML.
+// BLE GATT printer service and characteristic copied from the supplied FAB HTML.
 const PRINTER_SERVICE_UUID = '000018f0-0000-1000-8000-00805f9b34fb';
 const PRINTER_CHARACTERISTIC_UUID = '00002af1-0000-1000-8000-00805f9b34fb';
+const RECEIPT_DOT_WIDTH = 384; // Common 58mm thermal-head width.
 
-function wrapPrinterText(value, width = 32) {
-  const words = String(value ?? '').split(/\s+/).filter(Boolean);
-  const lines = [];
-  let current = '';
-  for (const word of words) {
-    if (word.length > width) {
-      if (current) { lines.push(current); current = ''; }
-      for (let i = 0; i < word.length; i += width) lines.push(word.slice(i, i + width));
-      continue;
-    }
-    const candidate = current ? `${current} ${word}` : word;
-    if (candidate.length > width) { lines.push(current); current = word; }
-    else current = candidate;
-  }
-  if (current) lines.push(current);
-  return lines.length ? lines : [''];
-}
+async function renderReceiptElementToCanvas(element) {
+  if (!element) throw new Error('Receipt preview is not ready. Generate the receipt first.');
 
-function buildEscPosReceipt(receipt) {
-  const encoder = new TextEncoder();
-  const output = [];
-  const ESC = 0x1b;
-  const GS = 0x1d;
-  const LF = 0x0a;
-  const add = (...bytes) => output.push(...bytes);
-  const write = (value) => output.push(...encoder.encode(String(value)));
-  const line = (value = '') => { write(value); add(LF); };
-  const centeredLine = (value = '') => {
-    add(ESC, 0x61, 0x01);
-    line(value);
-    add(ESC, 0x61, 0x00);
-  };
-  const twoColumns = (left, right, width = 32) => {
-    const l = String(left);
-    const r = String(right);
-    return `${l}${' '.repeat(Math.max(1, width - l.length - r.length))}${r}`;
-  };
-  // A sparse dotted divider looks lighter than a solid ESC/POS rule on thermal paper.
-  const faintRule = () => line('-  -  -  -  -  -  -  -  -  -');
-
-  add(ESC, 0x40); // initialize
-  add(ESC, 0x61, 0x01); // center
-  add(ESC, 0x45, 0x01); // bold heading
-  add(GS, 0x21, 0x10); // double height, normal width
-  centeredLine(receipt.businessName);
-  if (receipt.subtitleLine1) centeredLine(receipt.subtitleLine1);
-  if (receipt.subtitleLine2) centeredLine(receipt.subtitleLine2);
-  add(GS, 0x21, 0x00);
-  add(ESC, 0x45, 0x00);
-  for (const addressLine of String(receipt.address || '').split('\n').filter(Boolean)) centeredLine(addressLine);
-  if (receipt.phone) centeredLine(receipt.phone);
-  add(LF);
-
-  add(ESC, 0x61, 0x00); // left align
-  line(`Receipt No.: ${receipt.receiptNo}`);
-  line(`${receiptDate(receipt.date)} ${receiptTime(receipt.time)}`);
-  line(`User: ${receipt.cashier}`);
-  line(`Order No.: ${receipt.orderNo}`);
-  faintRule();
-
-  for (const item of receipt.items) {
-    for (const nameLine of wrapPrinterText(item.name, 32)) line(nameLine);
-    line(twoColumns(`${item.quantity} x ${money(item.unitPrice)}`, money(item.lineTotal)));
-    faintRule();
+  // Wait for the bundled Roboto Condensed webfont before taking the print bitmap.
+  if (document.fonts?.ready) await document.fonts.ready;
+  if (document.fonts?.load) {
+    await document.fonts.load('900 20px "Roboto Condensed"');
+    await document.fonts.load('400 12px "Roboto Condensed"');
   }
 
-  line(`Items count: ${receipt.itemCount}`);
-  faintRule();
-  add(ESC, 0x45, 0x01);
-  add(GS, 0x21, 0x10); // double height, normal width
-  line(twoColumns('TOTAL:', money(receipt.total)));
-  add(GS, 0x21, 0x00);
-  add(ESC, 0x45, 0x00);
-  faintRule();
-  line(twoColumns('Cash:', money(receipt.cash)));
-  line(twoColumns('Paid amount:', money(receipt.paidAmount)));
-  add(LF, LF, LF);
-  return new Uint8Array(output);
+  const sourceCanvas = await html2canvas(element, {
+    backgroundColor: '#ffffff',
+    scale: 2,
+    useCORS: true,
+    allowTaint: false,
+    logging: false,
+    onclone: (clonedDocument) => {
+      const paper = clonedDocument.querySelector('.receipt-paper');
+      if (paper) {
+        paper.style.boxShadow = 'none';
+        paper.style.margin = '0';
+      }
+    },
+  });
+
+  const output = document.createElement('canvas');
+  output.width = RECEIPT_DOT_WIDTH;
+  output.height = Math.max(1, Math.round(sourceCanvas.height * RECEIPT_DOT_WIDTH / sourceCanvas.width));
+  const context = output.getContext('2d', { willReadFrequently: true });
+  if (!context) throw new Error('Could not create the receipt image for Bluetooth printing.');
+  context.fillStyle = '#ffffff';
+  context.fillRect(0, 0, output.width, output.height);
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = 'high';
+  context.drawImage(sourceCanvas, 0, 0, output.width, output.height);
+  return output;
 }
+
 
 function Field({ label, children, className = '' }) {
   return (
@@ -136,7 +98,7 @@ function Field({ label, children, className = '' }) {
   );
 }
 
-function ReceiptPreview({ receipt }) {
+function ReceiptPreview({ receipt, paperRef }) {
   if (!receipt) {
     return (
       <div className="empty-preview">
@@ -148,7 +110,7 @@ function ReceiptPreview({ receipt }) {
   }
 
   return (
-    <div className="receipt-paper">
+    <div className="receipt-paper" ref={paperRef}>
       <header className="receipt-header">
         <div className="receipt-brand-lines">
           {receipt.businessName && <div className="receipt-brand-line">{receipt.businessName}</div>}
@@ -184,6 +146,7 @@ function ReceiptPreview({ receipt }) {
           </div>
         ))}
       </section>
+      <div className="receipt-rule" aria-hidden="true" />
 
       <div className="receipt-items-count">Items count: {receipt.itemCount}</div>
       <div className="receipt-rule" aria-hidden="true" />
@@ -195,6 +158,7 @@ function ReceiptPreview({ receipt }) {
       <section className="receipt-payments">
         <div><span>Cash:</span><span>{money(receipt.cash)}</span></div>
         <div><span>Paid amount:</span><span>{money(receipt.paidAmount)}</span></div>
+        <div className="receipt-change"><span>Change:</span><span>{money(receipt.change)}</span></div>
       </section>
     </div>
   );
@@ -210,6 +174,7 @@ export default function App() {
   const [mobileView, setMobileView] = useState('details');
   const [isBluetoothPrinting, setIsBluetoothPrinting] = useState(false);
   const [bluetoothMessage, setBluetoothMessage] = useState('');
+  const receiptPaperRef = useRef(null);
 
   const calculatedTotal = useMemo(() => items.reduce((sum, item) => {
     const price = Number(item.unitPrice);
@@ -280,6 +245,7 @@ export default function App() {
 
   function printReceipt() {
     if (!generatedReceipt) return;
+    // Keep the browser print dialog directly inside the user's click action.
     window.print();
   }
 
@@ -292,9 +258,10 @@ export default function App() {
 
     let device;
     setIsBluetoothPrinting(true);
-    setBluetoothMessage('Select the thermal printer from the Bluetooth device list.');
+    setBluetoothMessage('Choose your Bluetooth printer. Preparing the receipt image next…');
     try {
-      // requestDevice() runs directly from the user's button click to satisfy browser permission rules.
+      // requestDevice() is the first asynchronous browser operation so it is
+      // launched directly from the user's tap, as Web Bluetooth requires.
       device = await navigator.bluetooth.requestDevice({
         filters: [{ services: [PRINTER_SERVICE_UUID] }],
         optionalServices: [PRINTER_SERVICE_UUID],
@@ -303,10 +270,15 @@ export default function App() {
       const server = await device.gatt.connect();
       const service = await server.getPrimaryService(PRINTER_SERVICE_UUID);
       const characteristic = await service.getCharacteristic(PRINTER_CHARACTERISTIC_UUID);
-      const bytes = buildEscPosReceipt(generatedReceipt);
-      const chunkSize = 15; // Same conservative BLE packet size used by the FAB HTML.
 
-      for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+      setBluetoothMessage('Rendering receipt with the selected font for the printer…');
+      const receiptCanvas = await renderReceiptElementToCanvas(receiptPaperRef.current);
+      const bytes = canvasToEscPosRaster(receiptCanvas);
+      const chunkSize = 15; // Match the packet size known to work in the supplied FAB HTML.
+      const chunkDelayMs = 50; // Preserve the pacing used by the known-working FAB printer code.
+      const totalChunks = Math.ceil(bytes.length / chunkSize);
+
+      for (let offset = 0, chunkIndex = 0; offset < bytes.length; offset += chunkSize, chunkIndex += 1) {
         const chunk = bytes.slice(offset, offset + chunkSize);
         if (characteristic.properties.writeWithoutResponse && characteristic.writeValueWithoutResponse) {
           await characteristic.writeValueWithoutResponse(chunk);
@@ -317,9 +289,14 @@ export default function App() {
         } else {
           throw new Error('The selected printer characteristic does not support writing data.');
         }
-        await new Promise((resolve) => setTimeout(resolve, 50));
+
+        if (chunkIndex % 40 === 0 || chunkIndex === totalChunks - 1) {
+          const percent = Math.min(100, Math.round(((chunkIndex + 1) / totalChunks) * 100));
+          setBluetoothMessage(`Sending receipt bitmap to ${device.name || 'printer'}… ${percent}%`);
+        }
+        await new Promise((resolve) => setTimeout(resolve, chunkDelayMs));
       }
-      setBluetoothMessage(`Receipt data sent to ${device.name || 'Bluetooth printer'}.`);
+      setBluetoothMessage(`Receipt image sent to ${device.name || 'Bluetooth printer'}. Check the printout.`);
     } catch (printError) {
       const message = printError?.message || 'Bluetooth printing failed.';
       setBluetoothMessage(`Bluetooth print failed: ${message}`);
@@ -505,7 +482,7 @@ export default function App() {
             <span className="paper-size-tag">58mm</span>
           </div>
           <div className="preview-stage">
-            <ReceiptPreview receipt={generatedReceipt} />
+            <ReceiptPreview receipt={generatedReceipt} paperRef={receiptPaperRef} />
           </div>
           <div className="preview-actions no-print">
             <div className="print-action-grid">
@@ -513,7 +490,7 @@ export default function App() {
               <button className="bluetooth-button" type="button" onClick={printViaBluetooth} disabled={!generatedReceipt || isBluetoothPrinting}><span>ᛒ</span> {isBluetoothPrinting ? 'Sending…' : 'Bluetooth print'}</button>
             </div>
             {bluetoothMessage && <p className="bluetooth-status" role="status">{bluetoothMessage}</p>}
-            <p>Direct Bluetooth uses the BLE service and characteristic from the supplied FAB HTML.</p>
+            <p>Bluetooth prints the preview as a bitmap, so its heading font and layout match the on-screen receipt.</p>
           </div>
           <div className="notice-card no-print">
             <strong>Before printing</strong>

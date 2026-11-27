@@ -1,69 +1,89 @@
 # Dragon Pub Receipt Desk — සිංහල Setup Guide
 
 ## අවශ්‍ය දේ
-- Node.js 22.12 හෝ ඊට ඉහළ (Node.js 24 LTS ද භාවිත කළ හැක)
+- Node.js 22.12 හෝ ඊට ඉහළ
 - Git
-- GitHub account සහ Vercel account
+- GitHub සහ Vercel accounts
 
 ## Windows PC එකේ run කිරීම
 1. ZIP එක extract කරන්න.
-2. `dragon-pub-receipt` folder එකට Command Prompt / PowerShell එකෙන් යන්න.
+2. `dragon-pub-receipt` folder එකේ PowerShell open කරන්න.
 3. `npm install` run කරන්න.
-4. `npm run dev` run කරන්න.
-5. Vite පෙන්වන local address එක (සාමාන්‍යයෙන් `http://127.0.0.1:5173`) Chrome එකෙන් open කරන්න.
+4. `npm test` run කරන්න.
+5. `npm run build` run කරන්න.
+6. `npm run dev` run කර Vite පෙන්වන local address එක Chrome එකෙන් open කරන්න.
 
-`npm run dev` මඟින් React/Vite frontend එක සහ local Node/Express API එක දෙකම එකවර start වේ.
+`npm run dev` මඟින් React/Vite frontend එක සහ local Node/Express API එක දෙකම ආරම්භ වේ.
 
-## GitHub වෙත upload කිරීම
-1. GitHub එකේ `dragon-pub-receipt` නමින් empty repository එකක් සාදන්න.
-2. project folder එකේ පහත commands run කරන්න. URL එක ඔබගේ GitHub repository URL එකෙන් මාරු කරන්න.
+## GitHub repository එක update කිරීම
+මෙම project එක ඔබගේ දැනටමත් භාවිත කරන repository එකට push කරන්න:
+
+`https://github.com/ssvpn756-rgb/dragon-pub-receipt-mobile-bluetooth.git`
+
+දැනටමත් GitHub remote එක connect කරලා තිබේ නම්:
+
+```powershell
+git add .
+git commit -m "Update Dragon Pub receipt layout"
+git push origin main
+```
+
+පළමු වතාවට repository එක connect කරනවා නම් පමණක්:
 
 ```powershell
 git init
-git add .
-git commit -m "Initial Dragon Pub receipt app"
 git branch -M main
-git remote add origin https://github.com/YOUR-USERNAME/dragon-pub-receipt.git
+git remote add origin https://github.com/ssvpn756-rgb/dragon-pub-receipt-mobile-bluetooth.git
+git add .
+git commit -m "Initial Dragon Pub Receipt System"
 git push -u origin main
 ```
 
-## Vercel deploy කිරීම
-1. Vercel එකට GitHub account එකෙන් sign in වෙන්න.
-2. `Add New` → `Project` තෝරන්න.
-3. `dragon-pub-receipt` repository එක import කරන්න.
-4. Framework `Vite`, Build Command `npm run build`, Output Directory `dist` බව තහවුරු කරන්න.
-5. `Deploy` click කරන්න.
+## Vercel CI/CD
+1. Vercel Dashboard → Add New → Project.
+2. `ssvpn756-rgb/dragon-pub-receipt-mobile-bluetooth` repository එක Import කරන්න.
+3. Framework Preset `Vite` තෝරන්න.
+4. Root Directory `./`, Build Command `npm run build`, Output Directory `dist`, Install Command `npm install` ලෙස තබන්න.
+5. Environment Variables අවශ්‍ය නැත.
+6. Deploy කරන්න.
 
-ඊළඟට `main` branch එකට push කරන සෑම විටම Vercel production deployment එකක් සාදයි. අනෙක් branches සඳහා preview deployment ලැබේ. GitHub Actions workflow එක build check එකත් ධාවනය කරයි.
+GitHub Actions workflow එක `.github/workflows/ci.yml` හරහා push සහ pull request වලදී tests සහ production build පරීක්ෂා කරයි. Vercel Git integration එක `main` branch එකට push කළ විට Production Deployment එකක් සිදු කරයි.
 
-## 58mm printer setup
-- Windows තුළ printer driver install/pair කර තිබිය යුතුයි.
-- App එකේ `Generate receipt preview` → `Print receipt` click කරන්න.
-- Print dialog එකේ ඔබගේ thermal printer එක තෝරන්න.
-- Printer Preferences වල paper size/roll width 58mm කරන්න; margins අවම කරන්න; scale 100% / Actual size කරන්න; browser headers/footers off කරන්න.
-- පළමුව test print එකක් ගෙන paper එකේ දකුණු පැත්ත කැපෙනවාද බලන්න.
+## Receipt layout
+- Heading එක පේළි තුනකින් පෙන්වයි: Dragon Pub / Chinese / Restaurant.
+- Receipt එකේ සියලුම text සඳහා Fontsource මගින් locally bundle කරන Roboto Condensed webfont භාවිත වේ. Android, Browser Print සහ Bluetooth Bitmap තුනේම එකම font family එක භාවිත වේ.
+- Heading සහ address අතර ඉඩක් ඇත. Receipt No, Date, User සහ Order No rows අතර line spacing ඇත.
+- Order No, items section, Items count, TOTAL සහ payments අතර සිහින් continuous horizontal rules යොදයි.
+- එක් එක් product එකකට වෙන වෙනම separator line එකක් නොයොදයි.
+- TOTAL label සහ amount එකම පේළියේ පෙන්වයි.
+- Cash, Paid amount සහ Change rows පෙන්වයි. Change = Cash − Total; negative change 0 ලෙස පෙන්වයි.
+- Receipt එක 58mm thermal paper සඳහා සකස් කර ඇත.
 
-### Direct Bluetooth / ESC-POS printing
-- Preview screen එකේ **BT Print** තෝරන්න. Chrome Bluetooth device chooser එක පෙන්වූ විට printer එක තෝරන්න.
-- මෙය ඔබ ලබාදුන් FAB HTML එකේ භාවිත වූ BLE GATT UUID දෙකම භාවිත කරයි: service `000018f0-0000-1000-8000-00805f9b34fb`, characteristic `00002af1-0000-1000-8000-00805f9b34fb`.
-- ESC/POS output එක 58mm roll එකකට ගැළපෙන 32-column layout එකක් සහිතයි. BLE data එක 15-byte chunks ලෙස යවයි; මෙය FAB code එකේ භාවිත කළ packet sizing එකට සමානයි.
-- Direct Web Bluetooth සඳහා HTTPS අවශ්‍යයි. Vercel deployment එක HTTPS භාවිත කරයි. Android phone එකක Chrome browser එකෙන් පරීක්ෂා කරන්න. iPhone Safari Web Bluetooth සඳහා සහාය නොදක්වන නිසා එහි **BT Print** ක්‍රියා නොකරයි.
-- Printer එක BLE GATT සේවාව සහ ඉහත UUIDs expose කළ යුතුයි. Classic Bluetooth SPP පමණක් ඇති printer එකකට මෙම browser method එකෙන් සම්බන්ධ විය නොහැක.
-- ඔබගේ FAB HTML එකෙන් දැනට වැඩ කරන එම Android phone/printer එකම යොදා පළමුව test print එකක් ගන්න. Bluetooth chooser එකේ printer එක නොපෙනේ නම්, printer firmware/service UUID වෙනස් විය හැක.
-- Thermal printer එක කළු/සුදු පමණක් මුද්‍රණය කරන නිසා receipt preview එකේ ලා අළු line එක Bluetooth output එකේ spaced dashed separator එකක් ලෙස පෙන්වයි; paper print එකේ අළු opacity එකක් සැබෑ ලෙස යැවිය නොහැක.
-
-**Browser Print** button එක තවමත් Android/Windows system print dialog එක භාවිත කරයි. Direct **BT Print** button එක Web Bluetooth හරහා ESC/POS data යවයි; දෙක වෙන වෙනම ක්‍රම වේ.
-
-## Mobile භාවිතය සහ receipt layout
-මෙම update එකේ mobile screen එක සඳහා වෙනම two-step interface එකක් ඇත:
+## Mobile භාවිතය
 1. **Details** tab එකෙන් restaurant details, receipt number, date/time, order number, products, quantity, price සහ payment fields ඇතුළත් කරන්න.
-2. Screen එකේ පහළ fixed **Generate receipt preview** button එක ඕනෑම වෙලාවක භාවිත කළ හැක. දිග form එකේ අගට scroll වීමට අවශ්‍ය නැත.
-3. Generate කිරීම සාර්ථක වූ විට app එක **Preview** tab එකට මාරු වේ.
-4. Preview screen එකේ පහළ fixed buttons මඟින් **Edit**, **Print**, හෝ **BT Print** තෝරන්න. නැවත edit කළ විට preview එක අහෝසි වන නිසා වෙනස්කම් පසු නැවත Generate කරන්න.
-5. Mobile fields සඳහා 16px input text සහ අවම 52px touch height භාවිත කර ඇත. Form එක phone screen එකක single-column ලෙස පෙන්වයි; Unit price සහ Quantity එකම පේළියේ පෙන්වයි.
+2. පහළ fixed **Generate receipt preview** button එක භාවිත කරන්න.
+3. Generate වූ පසු **Preview** tab එකට යයි.
+4. Preview එකෙන් **Edit**, **Print**, හෝ **BT Print** තෝරන්න.
+5. Mobile inputs සඳහා විශාල touch area සහ 16px input font භාවිත වේ.
 
-Receipt preview/print එක 58mm පළලට සකස් කර ඇත. Heading එක පේළි 3කින් පෙන්වයි: Dragon Pub / Chinese / Restaurant. Restaurant heading lines 1, 2, 3 වෙන වෙනම වෙනස් කළ හැක. Address එක textarea එකේ පේළියකට එකක් ලෙස ඇතුළත් කරන්න.
+## 58mm Browser printing
+- Print dialog එකේ 58mm paper/roll තෝරන්න.
+- Scale 100% / Actual Size කරන්න.
+- Margins අවම කරන්න; browser headers/footers off කරන්න.
+- Printer driver එකේ printable width අනුව edge clipping තිබේද test print එකකින් බලන්න.
 
-Receipt print කරන විට browser/system print settings වල paper width 58mm, scale 100% සහ headers/footers off කර පළමුව test print එකක් ගන්න.
+## Bluetooth / ESC-POS printing
+- HTTPS ඇති Android Chrome භාවිත කරන්න.
+- Preview screen එකේ Bluetooth print තෝරා printer එක select කරන්න.
+- BLE service UUID: `000018f0-0000-1000-8000-00805f9b34fb`.
+- BLE characteristic UUID: `00002af1-0000-1000-8000-00805f9b34fb`.
+- Preview එක html2canvas මඟින් bitmap කර 384-dot ESC/POS raster image ලෙස යවයි. එම නිසා preview එකේ font, boldness, spacing සහ lines Bluetooth print එකටත් සමානව යැවීමට උත්සාහ කරයි.
+- Printer එක BLE GATT සහ අදාළ UUIDs support කළ යුතුයි. Classic Bluetooth SPP-only printers සඳහා Web Bluetooth ක්‍රමය නොගැළපේ.
+- Printer model එක අනුව raster command support සහ 384-dot width පරීක්ෂා කර physical test print එකක් ගන්න.
+- iPhone Safari හි Web Bluetooth සහාය නොමැති නිසා direct BT print සඳහා Android Chrome භාවිත කරන්න.
 
-**සටහන:** Receipt data database එකක save නොවේ. මෙම version එකේ receipt fields form එකෙන් වෙනස් කළ හැකි අතර print preview එකෙන් මුද්‍රණයට පෙර පරීක්ෂා කළ හැක.
+## සීමාවන්
+- Receipt data database එකක save නොවේ.
+- Receipt number automatic sequence එකක් නොවේ; form එකෙන් user වෙනස් කරයි.
+- Browser Bluetooth support සහ printer BLE protocol එක device/model අනුව වෙනස් විය හැක.
+- මෙම ZIP එකේ dependency lock file එකක් ඇතුළත් කර නැත. පළමුව `npm install` ධාවනය කළ විට ඔබගේ PC එකේ `package-lock.json` නිර්මාණය/යාවත්කාලීන වේ.
