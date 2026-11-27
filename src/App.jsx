@@ -53,10 +53,11 @@ const RECEIPT_DOT_WIDTH = 384; // Common 58mm thermal-head width.
 async function renderReceiptElementToCanvas(element) {
   if (!element) throw new Error('Receipt preview is not ready. Generate the receipt first.');
 
-  // Wait for the bundled Roboto Condensed webfont before taking the print bitmap.
+  // Wait for both the Bookman-derived heading and bundled receipt body fonts
+  // before browser printing or converting the same preview into a Bluetooth bitmap.
   if (document.fonts?.ready) await document.fonts.ready;
   if (document.fonts?.load) {
-    await document.fonts.load('900 20px "Roboto Condensed"');
+    await document.fonts.load('700 20px "TeXGyreBonum"');
     await document.fonts.load('400 12px "Roboto Condensed"');
   }
 

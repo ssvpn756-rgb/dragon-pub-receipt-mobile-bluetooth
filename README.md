@@ -64,3 +64,8 @@ The app captures the rendered receipt preview and converts it to a 384-dot monoc
 - Receipt number and receipt fields are user-editable, not generated from a server-side sequence.
 - Printer compatibility depends on its BLE and ESC/POS support.
 - This source archive does not include `package-lock.json`; running `npm install` creates or updates it for the local environment.
+
+
+## Receipt heading font (v1.3.2)
+
+The three-line Dragon Pub heading uses TeX Gyre Bonum Bold, a Bookman-derived family based on URW Bookman L. It is loaded from the CDNFonts stylesheet; no Bookman font file needs to be supplied locally. The receipt renderer waits for that font before generating the Bluetooth bitmap. Internet access is required to load the heading font. See `FONT-NOTICE.md`.

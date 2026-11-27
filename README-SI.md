@@ -87,3 +87,8 @@ GitHub Actions workflow එක `.github/workflows/ci.yml` හරහා push ස�
 - Receipt number automatic sequence එකක් නොවේ; form එකෙන් user වෙනස් කරයි.
 - Browser Bluetooth support සහ printer BLE protocol එක device/model අනුව වෙනස් විය හැක.
 - මෙම ZIP එකේ dependency lock file එකක් ඇතුළත් කර නැත. පළමුව `npm install` ධාවනය කළ විට ඔබගේ PC එකේ `package-lock.json` නිර්මාණය/යාවත්කාලීන වේ.
+
+
+## Receipt heading font (v1.3.2)
+
+බිලේ පේළි තුනක heading එකට URW Bookman L මත පදනම් වූ TeX Gyre Bonum Bold font එක යොදා ඇත. ඔබට Bookman font file එකක් ලබාදීමට අවශ්‍ය නැහැ; CDN එකෙන් load වෙනවා. Bluetooth bitmap එක සකස් කිරීමට පෙර font එක load වී අවසන් වනතුරු system එක රැඳී සිටිනවා. මේ font එක load කිරීමට internet සම්බන්ධතාවය අවශ්‍යයි. වැඩි විස්තර `FONT-NOTICE.md` තුළ ඇත.
