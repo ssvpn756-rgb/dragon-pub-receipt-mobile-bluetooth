@@ -66,6 +66,11 @@ The app captures the rendered receipt preview and converts it to a 384-dot monoc
 - This source archive does not include `package-lock.json`; running `npm install` creates or updates it for the local environment.
 
 
-## Receipt heading font (v1.3.2)
+## Receipt heading font (v1.3.3)
 
 The three-line Dragon Pub heading uses TeX Gyre Bonum Bold, a Bookman-derived family based on URW Bookman L. It is loaded from the CDNFonts stylesheet; no Bookman font file needs to be supplied locally. The receipt renderer waits for that font before generating the Bluetooth bitmap. Internet access is required to load the heading font. See `FONT-NOTICE.md`.
+
+
+## Version 1.3.4
+- Slightly increased vertical spacing between receipt metadata rows.
+- Slightly reduced the gap between the phone number and the receipt metadata block.

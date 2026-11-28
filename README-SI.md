@@ -89,6 +89,11 @@ GitHub Actions workflow එක `.github/workflows/ci.yml` හරහා push ස�
 - මෙම ZIP එකේ dependency lock file එකක් ඇතුළත් කර නැත. පළමුව `npm install` ධාවනය කළ විට ඔබගේ PC එකේ `package-lock.json` නිර්මාණය/යාවත්කාලීන වේ.
 
 
-## Receipt heading font (v1.3.2)
+## Receipt heading font (v1.3.3)
 
 බිලේ පේළි තුනක heading එකට URW Bookman L මත පදනම් වූ TeX Gyre Bonum Bold font එක යොදා ඇත. ඔබට Bookman font file එකක් ලබාදීමට අවශ්‍ය නැහැ; CDN එකෙන් load වෙනවා. Bluetooth bitmap එක සකස් කිරීමට පෙර font එක load වී අවසන් වනතුරු system එක රැඳී සිටිනවා. මේ font එක load කිරීමට internet සම්බන්ධතාවය අවශ්‍යයි. වැඩි විස්තර `FONT-NOTICE.md` තුළ ඇත.
+
+
+## Receipt spacing update (1.3.4)
+- Receipt No., date/time, user, and order number rows now have slightly more vertical spacing (`line-height: 1.55`).
+- Gap between the telephone number and the Receipt No. block is reduced slightly (`margin-top: 15px`).
