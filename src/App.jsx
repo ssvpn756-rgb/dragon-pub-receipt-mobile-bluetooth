@@ -10,7 +10,7 @@ const initialForm = {
   businessName: 'Dragon Pub',
   subtitleLine1: 'Chinese',
   subtitleLine2: 'Restaurant',
-  address: 'G01 No 44\nKirimandala Mawatha\nNarahenpita\nColombo 05',
+  address: 'G01 No 44\nKilimandala Mawaththa\nNarahenpita\nColombo 05',
   phone: '0701127832',
   receiptNo: '26-200-003129',
   date: '2026-11-23',

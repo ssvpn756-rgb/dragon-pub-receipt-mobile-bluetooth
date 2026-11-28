@@ -97,3 +97,13 @@ GitHub Actions workflow එක `.github/workflows/ci.yml` හරහා push ස�
 ## Receipt spacing update (1.3.4)
 - Receipt No., date/time, user, and order number rows now have slightly more vertical spacing (`line-height: 1.55`).
 - Gap between the telephone number and the Receipt No. block is reduced slightly (`margin-top: 15px`).
+
+
+## Receipt spacing and typography update (1.3.5)
+- `Dragon Pub / Chinese / Restaurant` heading remains unchanged.
+- Reduce the gap between Restaurant and the first address line.
+- Reduce the gap between the phone number and Receipt No.
+- Reduce the gaps from Order No. to the first item, from the item amount to Items count, from Items count to TOTAL, and from TOTAL to Cash.
+- Increase receipt body text from 13px to 13.5px, excluding the brand heading.
+- Increase TOTAL from 14px to 15px.
+- Changes apply to the shared receipt preview, browser print, and Bluetooth bitmap rendering.

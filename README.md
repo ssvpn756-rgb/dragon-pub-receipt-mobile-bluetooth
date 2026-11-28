@@ -74,3 +74,7 @@ The three-line Dragon Pub heading uses TeX Gyre Bonum Bold, a Bookman-derived fa
 ## Version 1.3.4
 - Slightly increased vertical spacing between receipt metadata rows.
 - Slightly reduced the gap between the phone number and the receipt metadata block.
+
+
+## Receipt layout update (1.3.5)
+Reduced the requested vertical gaps around the address, phone/metadata, item section, item count, total, and payment sections. Receipt body text is 13.5px; TOTAL is 15px. The three-line restaurant heading is unchanged.
