@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import html2canvas from 'html2canvas';
 import { canvasToEscPosRaster } from './escpos-raster.js';
+import { ESC_POS_BLE_CHUNK_SIZE, ESC_POS_BLE_WRITE_WITHOUT_RESPONSE_DELAY_MS, splitBlePayload } from './ble-transfer.js';
 
 const initialItems = [
   { id: 1, name: 'Chicken rice samba(1p)', unitPrice: '1098.00', quantity: '2' },
@@ -175,6 +176,7 @@ export default function App() {
   const [mobileView, setMobileView] = useState('details');
   const [isBluetoothPrinting, setIsBluetoothPrinting] = useState(false);
   const [bluetoothMessage, setBluetoothMessage] = useState('');
+  const [isPreparingFunPrint, setIsPreparingFunPrint] = useState(false);
   const receiptPaperRef = useRef(null);
 
   const calculatedTotal = useMemo(() => items.reduce((sum, item) => {
@@ -250,6 +252,54 @@ export default function App() {
     window.print();
   }
 
+  async function saveReceiptForFunPrint() {
+    if (!generatedReceipt || isPreparingFunPrint) return;
+    setIsPreparingFunPrint(true);
+    setBluetoothMessage('Preparing a 384-dot receipt image for the Fun Print app…');
+    try {
+      const canvas = await renderReceiptElementToCanvas(receiptPaperRef.current);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+      if (!blob) throw new Error('Could not create the receipt PNG image.');
+
+      const receiptCode = String(generatedReceipt.receiptNo || 'receipt').replace(/[^a-z0-9_-]/gi, '-');
+      const filename = `Dragon-Pub-${receiptCode}.png`;
+      const file = new File([blob], filename, { type: 'image/png' });
+
+      // Android Chrome can share the image directly; otherwise download it for
+      // importing from the Fun Print / Funny Print app's image picker.
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: 'Dragon Pub receipt',
+            text: 'Open this receipt image in the Fun Print app to print it.',
+          });
+          setBluetoothMessage('Receipt image shared. Select Fun Print / Funny Print from the share menu to continue.');
+          return;
+        } catch (shareError) {
+          if (shareError?.name === 'AbortError') {
+            setBluetoothMessage('Share menu closed. Saving the PNG to Downloads instead…');
+          }
+          // Fall through to a normal download when sharing is cancelled or the share target rejects the file.
+        }
+      }
+
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = objectUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 5000);
+      setBluetoothMessage('Receipt PNG saved. Open Fun Print / Funny Print → Picture or Photo → select the downloaded PNG → Print.');
+    } catch (exportError) {
+      setBluetoothMessage(`Could not prepare the Fun Print image: ${exportError?.message || 'Unknown error'}`);
+    } finally {
+      setIsPreparingFunPrint(false);
+    }
+  }
+
   async function printViaBluetooth() {
     if (!generatedReceipt) return;
     if (!('bluetooth' in navigator)) {
@@ -275,27 +325,35 @@ export default function App() {
       setBluetoothMessage('Rendering receipt with the selected font for the printer…');
       const receiptCanvas = await renderReceiptElementToCanvas(receiptPaperRef.current);
       const bytes = canvasToEscPosRaster(receiptCanvas);
-      const chunkSize = 15; // Match the packet size known to work in the supplied FAB HTML.
-      const chunkDelayMs = 50; // Preserve the pacing used by the known-working FAB printer code.
-      const totalChunks = Math.ceil(bytes.length / chunkSize);
+      // The old 15-byte / 50ms throttle limited throughput to about 300 bytes/s.
+      // Use 20-byte packets (safe for the default BLE ATT MTU of 23) and a short
+      // 8ms pacing gap for write-without-response devices. With response writes
+      // are already acknowledged by GATT, so no extra sleep is added.
+      const useWriteWithoutResponse = Boolean(
+        characteristic.properties.writeWithoutResponse && characteristic.writeValueWithoutResponse
+      );
+      const chunkDelayMs = useWriteWithoutResponse ? ESC_POS_BLE_WRITE_WITHOUT_RESPONSE_DELAY_MS : 0;
+      const chunks = splitBlePayload(bytes, ESC_POS_BLE_CHUNK_SIZE);
+      const totalChunks = chunks.length;
 
-      for (let offset = 0, chunkIndex = 0; offset < bytes.length; offset += chunkSize, chunkIndex += 1) {
-        const chunk = bytes.slice(offset, offset + chunkSize);
-        if (characteristic.properties.writeWithoutResponse && characteristic.writeValueWithoutResponse) {
+      for (let chunkIndex = 0; chunkIndex < chunks.length; chunkIndex += 1) {
+        const chunk = chunks[chunkIndex];
+        if (useWriteWithoutResponse) {
           await characteristic.writeValueWithoutResponse(chunk);
         } else if (characteristic.properties.write && characteristic.writeValueWithResponse) {
           await characteristic.writeValueWithResponse(chunk);
         } else if (characteristic.writeValue) {
           await characteristic.writeValue(chunk);
+          await new Promise((resolve) => setTimeout(resolve, ESC_POS_BLE_WRITE_WITHOUT_RESPONSE_DELAY_MS));
         } else {
           throw new Error('The selected printer characteristic does not support writing data.');
         }
 
         if (chunkIndex % 40 === 0 || chunkIndex === totalChunks - 1) {
           const percent = Math.min(100, Math.round(((chunkIndex + 1) / totalChunks) * 100));
-          setBluetoothMessage(`Sending receipt bitmap to ${device.name || 'printer'}… ${percent}%`);
+          setBluetoothMessage(`Sending ESC/POS receipt to ${device.name || 'printer'}… ${percent}%`);
         }
-        await new Promise((resolve) => setTimeout(resolve, chunkDelayMs));
+        if (chunkDelayMs) await new Promise((resolve) => setTimeout(resolve, chunkDelayMs));
       }
       setBluetoothMessage(`Receipt image sent to ${device.name || 'Bluetooth printer'}. Check the printout.`);
     } catch (printError) {
@@ -488,10 +546,11 @@ export default function App() {
           <div className="preview-actions no-print">
             <div className="print-action-grid">
               <button className="print-button" type="button" onClick={printReceipt} disabled={!generatedReceipt}><span>▣</span> Browser print</button>
-              <button className="bluetooth-button" type="button" onClick={printViaBluetooth} disabled={!generatedReceipt || isBluetoothPrinting}><span>ᛒ</span> {isBluetoothPrinting ? 'Sending…' : 'Bluetooth print'}</button>
+              <button className="funprint-button" type="button" onClick={saveReceiptForFunPrint} disabled={!generatedReceipt || isPreparingFunPrint}><span>↗</span> {isPreparingFunPrint ? 'Preparing…' : 'Save for Fun Print'}</button>
+              <button className="bluetooth-button" type="button" onClick={printViaBluetooth} disabled={!generatedReceipt || isBluetoothPrinting}><span>ᛒ</span> {isBluetoothPrinting ? 'Sending…' : 'ESC/POS Bluetooth'}</button>
             </div>
             {bluetoothMessage && <p className="bluetooth-status" role="status">{bluetoothMessage}</p>}
-            <p>Bluetooth prints the preview as a bitmap, so its heading font and layout match the on-screen receipt.</p>
+            <p>For LX-D02 / Fun Print mini printers, save or share the 384-dot PNG and print it from the companion app. ESC/POS Bluetooth is only for standard ESC/POS printers.</p>
           </div>
           <div className="notice-card no-print">
             <strong>Before printing</strong>
@@ -505,15 +564,18 @@ export default function App() {
           <div className="mobile-action-status" role="status">{bluetoothMessage}</div>
         )}
         {mobileView === 'details' ? (
-          <button className="mobile-primary-action" type="submit" form="receipt-form" disabled={isGenerating}>
+          <button className="mobile-primary-action mobile-generate-action" type="submit" form="receipt-form" disabled={isGenerating}>
             {isGenerating ? 'Checking details…' : 'Generate receipt preview'} <span>→</span>
           </button>
         ) : (
           <>
             <button className="mobile-secondary-action" type="button" onClick={() => setMobileView('details')}>Edit</button>
-            <button className="mobile-browser-action" type="button" onClick={printReceipt} disabled={!generatedReceipt}>Print</button>
+            <button className="mobile-funprint-action" type="button" onClick={saveReceiptForFunPrint} disabled={!generatedReceipt || isPreparingFunPrint}>
+              {isPreparingFunPrint ? 'Preparing…' : 'Fun Print image'}
+            </button>
+            <button className="mobile-browser-action" type="button" onClick={printReceipt} disabled={!generatedReceipt}>Browser print</button>
             <button className="mobile-primary-action" type="button" onClick={printViaBluetooth} disabled={!generatedReceipt || isBluetoothPrinting}>
-              {isBluetoothPrinting ? 'Sending…' : 'BT Print'} <span>ᛒ</span>
+              {isBluetoothPrinting ? 'Sending…' : 'ESC/POS BT'} <span>ᛒ</span>
             </button>
           </>
         )}

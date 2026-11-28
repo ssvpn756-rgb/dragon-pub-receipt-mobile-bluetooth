@@ -136,21 +136,23 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .receipt-item-detail { display: flex; justify-content: space-between; align-items: baseline; gap: 5px; font-size: 13.5px; line-height: 1.4; font-weight: 400; white-space: nowrap; }
 .receipt-item-detail span:last-child { text-align: right; }
 .receipt-items-count { margin-top: 0; font-size: 13.5px; line-height: 1.45; font-weight: 400; }
-.receipt-total { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 4px; margin-top: 2px; font-size: 15px; line-height: 1.25; font-weight: 700; white-space: nowrap; }
-.receipt-total strong { display: block; min-width: 0; font-size: 15px; line-height: 1.25; font-weight: 700; white-space: nowrap; }
+.receipt-total { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 4px; margin-top: 2px; font-size: 16px; line-height: 1.25; font-weight: 700; white-space: nowrap; }
+.receipt-total strong { display: block; min-width: 0; font-size: 16px; line-height: 1.25; font-weight: 700; white-space: nowrap; }
 .receipt-total strong:last-child { text-align: right; }
 .receipt-payments { margin-top: 2px; font-size: 13.5px; line-height: 1.58; font-weight: 400; }
 .receipt-payments > div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .receipt-payments span:last-child { text-align: right; font-weight: 400; white-space: nowrap; }
 .receipt-change { margin-top: 1px; }
 .preview-actions { padding: 17px 20px 13px; }
-.print-action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
-.print-button, .bluetooth-button { width: 100%; min-height: 47px; border: 0; border-radius: 8px; color: white; font-size: 12px; font-weight: 850; }
+.print-action-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.print-button, .bluetooth-button, .funprint-button { width: 100%; min-height: 47px; border: 0; border-radius: 8px; color: white; font-size: 12px; font-weight: 850; }
 .print-button { background: #172235; }
 .print-button:hover:not(:disabled) { background: #263851; }
 .bluetooth-button { background: #176b52; }
+.funprint-button { background: #8a4fc4; }
+.funprint-button:hover:not(:disabled) { background: #713aa9; }
 .bluetooth-button:hover:not(:disabled) { background: #10563f; }
-.print-button span, .bluetooth-button span { margin-right: 6px; font-size: 16px; }
+.print-button span, .bluetooth-button span, .funprint-button span { margin-right: 6px; font-size: 16px; }
 .bluetooth-status { margin: 10px 2px 0 !important; padding: 9px 10px; border-radius: 7px; background: #eef7f3; color: #176b52 !important; font-size: 11px !important; text-align: left !important; overflow-wrap: anywhere; }
 .preview-actions p { margin: 9px 2px 0; color: #818da0; font-size: 10px; line-height: 1.5; text-align: center; }
 .notice-card { margin: 0 20px 19px; padding: 11px 12px; border: 1px solid #e7eaf0; border-radius: 8px; background: #fafbfd; }
@@ -490,8 +492,8 @@ button:disabled { cursor: not-allowed; opacity: .5; }
     bottom: 0;
     left: 0;
     z-index: 50;
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
     align-items: center;
     gap: 8px;
     padding: 9px 10px calc(9px + env(safe-area-inset-bottom));
@@ -503,7 +505,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
   .mobile-action-bar button {
     display: flex;
     min-width: 0;
-    min-height: 52px;
+    min-height: 48px;
     align-items: center;
     justify-content: center;
     gap: 10px;
@@ -515,26 +517,25 @@ button:disabled { cursor: not-allowed; opacity: .5; }
     touch-action: manipulation;
   }
   .mobile-primary-action {
-    flex: 1 1 auto;
+    grid-column: 1 / -1;
     background: #315fe8;
     color: #fff;
     box-shadow: 0 4px 11px rgba(49,95,232,.2);
   }
   .mobile-primary-action:disabled { opacity: .55; }
+  .mobile-action-bar .mobile-generate-action { grid-column: 1 / -1; }
   .mobile-primary-action span { font-size: 18px; }
   .mobile-secondary-action {
-    flex: 0 0 25%;
     border: 1px solid #dce3ec !important;
     background: #fff;
     color: #334155;
   }
   .mobile-browser-action {
-    flex: 0 0 20%;
     background: #eef2f7;
     color: #26364d;
   }
   .mobile-action-status {
-    flex: 1 0 100%;
+    grid-column: 1 / -1;
     min-width: 0;
     padding: 3px 3px 2px;
     color: #176b52;
@@ -543,6 +544,10 @@ button:disabled { cursor: not-allowed; opacity: .5; }
     overflow-wrap: anywhere;
   }
   .mobile-action-bar button { font-size: 12px; padding: 9px 7px; }
+  .mobile-funprint-action { background: #8a4fc4; color: #fff; }
+  .mobile-action-bar .mobile-primary-action { grid-column: auto; }
+  .mobile-action-bar .mobile-generate-action { grid-column: 1 / -1; }
+  .mobile-action-bar .mobile-primary-action:disabled { opacity: .55; }
   .app-footer { display: none; }
 }
 

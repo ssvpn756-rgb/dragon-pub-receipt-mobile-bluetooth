@@ -78,3 +78,10 @@ The three-line Dragon Pub heading uses TeX Gyre Bonum Bold, a Bookman-derived fa
 
 ## Receipt layout update (1.3.5)
 Reduced the requested vertical gaps around the address, phone/metadata, item section, item count, total, and payment sections. Receipt body text is 13.5px; TOTAL is 15px. The three-line restaurant heading is unchanged.
+
+
+## Version 1.3.6 — TOTAL, faster ESC/POS transfer, Fun Print export
+- Increase TOTAL font size by 1px only (15px to 16px). All other receipt font sizes remain unchanged.
+- Standard ESC/POS BLE writes now use conservative 20-byte packets, with an 8ms pacing interval only for write-without-response. The old 15-byte + 50ms pacing imposed a very low transfer rate.
+- Added a **Save for Fun Print** action that exports the receipt preview as a 384-dot PNG, shares it where supported, or downloads it for import into Fun Print / Funny Print.
+- Important: LX-D02 / BH-01 is listed in community printer references as a proprietary Funny-LX protocol family rather than generic ESC/POS. This app therefore uses the image-import workflow for that model; its direct proprietary BLE authorization/transport protocol is not implemented here. ESC/POS Bluetooth remains for standard ESC/POS-compatible printers only.

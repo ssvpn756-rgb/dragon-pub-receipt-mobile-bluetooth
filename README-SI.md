@@ -107,3 +107,11 @@ GitHub Actions workflow එක `.github/workflows/ci.yml` හරහා push ස�
 - Increase receipt body text from 13px to 13.5px, excluding the brand heading.
 - Increase TOTAL from 14px to 15px.
 - Changes apply to the shared receipt preview, browser print, and Bluetooth bitmap rendering.
+
+
+## Version 1.3.6 — TOTAL, print speed, Fun Print mini printer
+- TOTAL font size is increased by 1px only (15px → 16px). Other receipt fonts are unchanged.
+- Standard ESC/POS BLE transfer changed from 15-byte packets + 50ms wait to 20-byte packets and 8ms pacing for write-without-response. Write-with-response is already acknowledged by BLE and does not add an artificial delay.
+- Added **Save for Fun Print**. This creates a 384-dot PNG from the exact receipt preview and shares it to the Android share sheet when supported; otherwise it downloads the PNG. In Fun Print / Funny Print, open Picture/Photo, choose the downloaded image, preview and print.
+- Important: LX-D02 / BH-01 devices are documented as a Funny-LX proprietary protocol family, not generic ESC/POS. Do not use the ESC/POS Bluetooth button for LX-D02. Use the Fun Print image export route unless the device firmware is confirmed ESC/POS-compatible. A third-party community implementation reports LX-D02 support, but this web app does not yet implement its authorization/transport protocol.
+- The mini-printer app's import and paper settings may require choosing the image size/contrast in the companion app. Run a small test print first.
